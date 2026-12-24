@@ -1,0 +1,24 @@
+{
+  "name": "twiggy-genie",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "dotenv -e .env -- concurrently -k -n web,api -c cyan,green \"npm run dev --workspace=@twiggy-genie/web\" \"npm run dev --workspace=@twiggy-genie/api\"",
+    "db:seed": "dotenv -e .env -- npm run db:seed --workspace=@twiggy-genie/api",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspace=@twiggy-genie/api"
+  },
+  "overrides": {
+    "postcss": "^8.5.35"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "dotenv-cli": "^8.0.0"
+  }
+}
