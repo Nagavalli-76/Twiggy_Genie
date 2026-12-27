@@ -11,7 +11,7 @@ export default function ProfilePage() {
   if (authLoading) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="h-64 animate-pulse rounded-2xl border border-[#E6E8E2] bg-white" />
+        <div className="h-64 animate-pulse rounded-2xl border border-white/[0.08] bg-[#242424]" />
       </div>
     );
   }
@@ -28,18 +28,21 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="rounded-3xl border border-[#E6E8E2] bg-white p-6 sm:p-8 shadow-xs">
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="rounded-3xl border border-white/[0.08] bg-[#242424] p-6 sm:p-8 shadow-[0_18px_50px_rgba(0,0,0,0.45)]">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E8F0E8] text-[#087F5B]">
+          <div className="flex items-center gap-4">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#F07832]/30 bg-[#1E1E1E] text-[#F07832]">
               <User className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#173D32]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E8D8BD]">
+                Culinary Profile
+              </p>
+              <h1 className="font-serif-luxury mt-0.5 text-2xl font-semibold tracking-tight text-white">
                 Authenticated Profile
               </h1>
-              <p className="font-mono text-xs text-[#718078]">
+              <p className="mt-0.5 font-mono text-xs text-[#B8B8B8]">
                 Session ID: {user.id}
               </p>
             </div>
@@ -48,35 +51,35 @@ export default function ProfilePage() {
           <button
             type="button"
             onClick={signOut}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#E6E8E2] bg-[#F8F7F2] px-4 py-2 text-xs font-semibold text-[#173D32] hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#1E1E1E] px-4 py-2 text-xs font-semibold text-[#B8B8B8] transition-colors hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-300"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
           </button>
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-[#E6E8E2] bg-[#F8F7F2] p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#718078]">
+        <div className="mt-7 grid gap-4 sm:grid-cols-3">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#1E1E1E] p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#E8D8BD]">
               City
             </p>
-            <p className="mt-1 text-base font-semibold text-[#173D32]">
+            <p className="mt-1.5 text-base font-semibold text-white">
               {user.profile.city || "Not set"}
             </p>
           </div>
-          <div className="rounded-2xl border border-[#E6E8E2] bg-[#F8F7F2] p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#718078]">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#1E1E1E] p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#E8D8BD]">
               Diet
             </p>
-            <p className="mt-1 text-base font-semibold capitalize text-[#173D32]">
+            <p className="mt-1.5 text-base font-semibold capitalize text-white">
               {user.profile.diet || "All"}
             </p>
           </div>
-          <div className="rounded-2xl border border-[#E6E8E2] bg-[#F8F7F2] p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#718078]">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#1E1E1E] p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#E8D8BD]">
               Allergens Excluded
             </p>
-            <p className="mt-1 text-sm font-semibold text-[#173D32]">
+            <p className="mt-1.5 text-sm font-semibold text-white">
               {user.profile.allergens && user.profile.allergens.length > 0
                 ? user.profile.allergens.join(", ")
                 : "None"}
@@ -84,10 +87,10 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        <div className="mt-6 flex items-start gap-2.5 rounded-2xl border border-[#087F5B]/20 bg-[#E8F0E8]/60 p-4 text-xs text-[#173D32]">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#087F5B]" />
+        <div className="mt-6 flex items-start gap-2.5 rounded-2xl border border-[#E8D8BD]/20 bg-[#1E1E1E] p-4 text-xs text-[#B8B8B8]">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#F07832]" />
           <span>
-            Verified via <code>GET /api/eval/me</code> using your HS256 Bearer
+            Verified via <code className="text-[#E8D8BD]">GET /api/eval/me</code> using your HS256 Bearer
             token. Signing out clears the token from your browser.
           </span>
         </div>
@@ -95,13 +98,13 @@ export default function ProfilePage() {
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href="/restaurants"
-            className="rounded-xl bg-[#087F5B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#066649]"
+            className="rounded-xl bg-[#F07832] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#D96522]"
           >
             Discover Restaurants
           </Link>
           <Link
             href="/orders"
-            className="rounded-xl border border-[#E6E8E2] bg-white px-5 py-2.5 text-sm font-semibold text-[#173D32] hover:border-[#087F5B]"
+            className="rounded-xl border border-white/10 bg-[#1E1E1E] px-5 py-2.5 text-sm font-semibold text-[#E8D8BD] transition-colors hover:border-[#F07832] hover:text-white"
           >
             My Orders
           </Link>

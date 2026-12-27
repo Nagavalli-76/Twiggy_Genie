@@ -8,60 +8,8 @@ import {
   Soup,
   Utensils,
 } from "lucide-react";
-
-const CUISINE_STYLES: Record<
-  string,
-  { bg: string; badgeBg: string; badgeText: string; iconColor: string }
-> = {
-  "South Indian": {
-    bg: "bg-[#E8F0E8]",
-    badgeBg: "bg-[#FFFFFF]",
-    badgeText: "text-[#087F5B]",
-    iconColor: "text-[#087F5B]",
-  },
-  "North Indian": {
-    bg: "bg-[#FDF3E7]",
-    badgeBg: "bg-[#FFFFFF]",
-    badgeText: "text-[#B86314]",
-    iconColor: "text-[#F49B45]",
-  },
-  Biryani: {
-    bg: "bg-[#FAF0E6]",
-    badgeBg: "bg-[#FFFFFF]",
-    badgeText: "text-[#9A4E1C]",
-    iconColor: "text-[#F49B45]",
-  },
-  Chinese: {
-    bg: "bg-[#EEF3EE]",
-    badgeBg: "bg-[#FFFFFF]",
-    badgeText: "text-[#173D32]",
-    iconColor: "text-[#087F5B]",
-  },
-  "Street Food": {
-    bg: "bg-[#FEF5EC]",
-    badgeBg: "bg-[#FFFFFF]",
-    badgeText: "text-[#C06818]",
-    iconColor: "text-[#F49B45]",
-  },
-  Healthy: {
-    bg: "bg-[#E4F2EC]",
-    badgeBg: "bg-[#FFFFFF]",
-    badgeText: "text-[#087F5B]",
-    iconColor: "text-[#087F5B]",
-  },
-  Seafood: {
-    bg: "bg-[#EBF2F0]",
-    badgeBg: "bg-[#FFFFFF]",
-    badgeText: "text-[#173D32]",
-    iconColor: "text-[#087F5B]",
-  },
-  Desserts: {
-    bg: "bg-[#FDF2EA]",
-    badgeBg: "bg-[#FFFFFF]",
-    badgeText: "text-[#B86314]",
-    iconColor: "text-[#F49B45]",
-  },
-};
+import { getCuisineImage } from "@/lib/food-images";
+import { FoodImage } from "./FoodImage";
 
 export function CuisineIcon({
   cuisine,
@@ -101,41 +49,32 @@ export function CuisineVisual({
   name?: string;
   compact?: boolean;
 }) {
-  const style = CUISINE_STYLES[cuisine] ?? {
-    bg: "bg-[#E8F0E8]",
-    badgeBg: "bg-[#FFFFFF]",
-    badgeText: "text-[#087F5B]",
-    iconColor: "text-[#087F5B]",
-  };
+  const imageMeta = getCuisineImage(cuisine);
 
   return (
     <div
-      className={`relative overflow-hidden ${style.bg} ${
-        compact ? "h-32" : "h-40"
-      } flex items-center justify-center border-b border-[#E6E8E2]`}
+      className={`relative overflow-hidden bg-[#1E1E1E] ${
+        compact ? "h-56 sm:h-72" : "h-48"
+      }`}
     >
-      <div
-        aria-hidden="true"
-        className="absolute -right-6 -top-6 h-28 w-28 rounded-full border border-[#087F5B]/10 bg-white/40"
+      <FoodImage
+        src={imageMeta.src}
+        alt={imageMeta.alt}
+        fallbackLabel={cuisine}
+        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
       />
       <div
         aria-hidden="true"
-        className="absolute -bottom-8 -left-6 h-24 w-24 rounded-full border border-[#F49B45]/15 bg-white/30"
+        className="absolute inset-0 bg-gradient-to-t from-[#151515] via-[#151515]/30 to-transparent"
       />
-      <div className="relative z-10 flex flex-col items-center gap-2 px-4 text-center">
-        <div
-          className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-[#E6E8E2] ${style.iconColor}`}
-        >
-          <CuisineIcon cuisine={cuisine} className="h-6 w-6" />
-        </div>
-        {name ? (
-          <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${style.badgeBg} ${style.badgeText} border border-[#E6E8E2]`}
-          >
+      {name ? (
+        <div className="absolute bottom-3 left-3 z-10">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#151515]/80 px-2.5 py-1 text-[11px] font-medium text-[#E8D8BD] backdrop-blur-md">
+            <CuisineIcon cuisine={cuisine} className="h-3 w-3 text-[#F07832]" />
             {cuisine}
           </span>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }

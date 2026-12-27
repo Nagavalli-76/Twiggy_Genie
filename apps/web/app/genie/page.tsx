@@ -16,8 +16,10 @@ import {
   Wrench,
 } from "lucide-react";
 import { AuthGate } from "@/components/AuthGate";
+import { FoodImage } from "@/components/FoodImage";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { getDishImage } from "@/lib/food-images";
 import {
   callMcpTool,
   parsePromptToMcpIntent,
@@ -63,7 +65,7 @@ function GenieChatContent() {
     {
       id: "welcome",
       role: "assistant",
-      text: "Hello! I am Twiggy Genie. Ask me to search restaurants, filter dishes by diet or allergens, manage your cart, or prepare an order quote for your confirmation.",
+      text: "Welcome to Twiggy Genie. Ask me to search restaurants, filter dishes by diet or allergens, manage your cart, or prepare an order quote for your confirmation.",
     },
   ]);
   const [input, setInput] = useState(initialQuery);
@@ -366,7 +368,7 @@ function GenieChatContent() {
   if (authLoading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="h-96 animate-pulse rounded-3xl border border-[#E6E8E2] bg-white" />
+        <div className="h-96 animate-pulse rounded-3xl border border-white/[0.08] bg-[#242424]" />
       </div>
     );
   }
@@ -383,38 +385,38 @@ function GenieChatContent() {
   }
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col px-4 py-6 sm:px-6 lg:px-8">
+    <div className="mx-auto flex max-w-5xl flex-col px-4 py-8 sm:px-6 lg:px-8">
       {/* Assistant Identity & Honest Integration Boundary Banner */}
-      <div className="rounded-2xl border border-[#E6E8E2] bg-white p-4 sm:p-5 shadow-xs">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#1E1E1E] p-4 sm:p-5 shadow-[0_12px_36px_rgba(0,0,0,0.35)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#087F5B] text-white">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#F07832]/30 bg-[#242424] text-[#F07832]">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-[#173D32]">
-                Twiggy Genie Assistant
+              <h1 className="font-serif-luxury text-xl font-semibold text-white">
+                Twiggy Genie Concierge
               </h1>
-              <p className="text-xs text-[#718078]">
-                Connected to live backend MCP server (`/mcp`) · 8 verified tools
+              <p className="text-xs text-[#B8B8B8]">
+                Connected to live backend MCP server (<code className="text-[#E8D8BD]">/mcp</code>) · 8 verified tools
               </p>
             </div>
           </div>
 
           <Link
             href="/cart"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6E8E2] bg-[#F8F7F2] px-3.5 py-2 text-xs font-semibold text-[#173D32] hover:border-[#087F5B]"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#242424] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:border-[#F07832]"
           >
-            <ShoppingBag className="h-3.5 w-3.5 text-[#087F5B]" />
+            <ShoppingBag className="h-3.5 w-3.5 text-[#F07832]" />
             View Cart
           </Link>
         </div>
 
-        <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#E6E8E2] bg-[#F8F7F2] px-3.5 py-2.5 text-xs text-[#718078]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#087F5B]" />
+        <div className="mt-3.5 flex items-start gap-2.5 rounded-xl border border-white/[0.06] bg-[#151515] px-3.5 py-2.5 text-xs text-[#B8B8B8]">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#F07832]" />
           <span>
-            <strong>Integration boundary:</strong> No external LLM provider is
-            configured in the backend (<code>AI_API_KEY</code> is unused). Your
+            <strong className="text-[#E8D8BD]">Integration boundary:</strong> No external LLM provider is
+            configured in the backend (<code className="text-[#E8D8BD]">AI_API_KEY</code> is unused). Your
             prompts are parsed deterministically and executed against real
             backend MCP tools.
           </span>
@@ -422,7 +424,7 @@ function GenieChatContent() {
       </div>
 
       {/* Chat Messages Area */}
-      <div className="mt-4 flex-1 space-y-4 rounded-3xl border border-[#E6E8E2] bg-white p-4 sm:p-6 min-h-[420px] max-h-[60vh] overflow-y-auto shadow-xs">
+      <div className="mt-4 flex-1 space-y-4 rounded-3xl border border-white/[0.08] bg-[#1E1E1E] p-4 sm:p-6 min-h-[440px] max-h-[60vh] overflow-y-auto shadow-[0_16px_44px_rgba(0,0,0,0.35)]">
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -431,24 +433,24 @@ function GenieChatContent() {
             }`}
           >
             <div
-              className={`max-w-[90%] sm:max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+              className={`max-w-[92%] sm:max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                 msg.role === "user"
-                  ? "bg-[#087F5B] text-white"
+                  ? "bg-[#F07832] text-white shadow-sm"
                   : msg.isError
-                    ? "border border-red-200 bg-red-50 text-red-800"
-                    : "border border-[#E6E8E2] bg-[#F8F7F2] text-[#173D32]"
+                    ? "border border-red-500/30 bg-red-500/10 text-red-200"
+                    : "border border-white/[0.08] bg-[#242424] text-white"
               }`}
             >
               {msg.toolName ? (
-                <div className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#087F5B] border border-[#E6E8E2]">
-                  <Wrench className="h-3 w-3" />
+                <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#151515] px-2.5 py-0.5 text-[10px] font-semibold text-[#E8D8BD]">
+                  <Wrench className="h-3 w-3 text-[#F07832]" />
                   MCP: {msg.toolName}
                 </div>
               ) : null}
 
               <p className="flex items-start gap-2">
                 {msg.isError ? (
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
                 ) : null}
                 <span>{msg.text}</span>
               </p>
@@ -460,18 +462,18 @@ function GenieChatContent() {
                     <Link
                       key={r.id}
                       href={`/restaurants/${r.id}`}
-                      className="block rounded-xl border border-[#E6E8E2] bg-white p-3 transition-colors hover:border-[#087F5B]"
+                      className="block rounded-xl border border-white/[0.08] bg-[#1E1E1E] p-3 transition-colors hover:border-[#F07832]/60"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#173D32]">
+                        <span className="font-semibold text-white">
                           {r.name}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#173D32]">
-                          <Star className="h-3 w-3 fill-[#F49B45] text-[#F49B45]" />
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#E8D8BD]">
+                          <Star className="h-3 w-3 fill-[#F07832] text-[#F07832]" />
                           {r.rating.toFixed(1)}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-[#718078]">
+                      <p className="mt-1 text-xs text-[#B8B8B8]">
                         {r.cuisine} · {r.city} ·{" "}
                         {r.is_open ? "Open" : "Closed"}
                       </p>
@@ -483,47 +485,60 @@ function GenieChatContent() {
               {/* Recommendation Cards */}
               {msg.recommendations && msg.recommendations.length > 0 ? (
                 <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                  {msg.recommendations.slice(0, 6).map(({ restaurant, dish }) => (
-                    <div
-                      key={dish.id}
-                      className="flex flex-col justify-between rounded-xl border border-[#E6E8E2] bg-white p-3"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-[#087F5B]">
-                            {dish.veg_type.toUpperCase()}
-                          </span>
-                          <span className="text-xs font-bold text-[#173D32]">
-                            ₹{dish.price}
-                          </span>
+                  {msg.recommendations.slice(0, 6).map(({ restaurant, dish }) => {
+                    const dishImg = getDishImage(dish.name, restaurant.cuisine);
+                    return (
+                      <div
+                        key={dish.id}
+                        className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#1E1E1E] p-3"
+                      >
+                        <div className="flex gap-3">
+                          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#151515]">
+                            <FoodImage
+                              src={dishImg.src}
+                              alt={dishImg.alt}
+                              fallbackLabel={dish.name}
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-semibold uppercase text-[#E8D8BD]">
+                                {dish.veg_type}
+                              </span>
+                              <span className="text-xs font-bold text-white">
+                                ₹{dish.price}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 truncate text-xs font-semibold text-white">
+                              {dish.name}
+                            </p>
+                            <p className="truncate text-[11px] text-[#B8B8B8]">
+                              {restaurant.name} ({restaurant.city})
+                            </p>
+                          </div>
                         </div>
-                        <p className="mt-1 font-semibold text-[#173D32]">
-                          {dish.name}
-                        </p>
-                        <p className="text-xs text-[#718078]">
-                          {restaurant.name} ({restaurant.city})
-                        </p>
+                        <div className="mt-2.5 flex items-center justify-between border-t border-white/[0.08] pt-2">
+                          <Link
+                            href={`/restaurants/${restaurant.id}`}
+                            className="text-xs font-medium text-[#E8D8BD] hover:text-[#F07832]"
+                          >
+                            View Menu
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleQuickAddDish(restaurant.id, dish)
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#F07832] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#D96522]"
+                          >
+                            <Plus className="h-3 w-3" />
+                            Add
+                          </button>
+                        </div>
                       </div>
-                      <div className="mt-2.5 flex items-center justify-between border-t border-[#E6E8E2] pt-2">
-                        <Link
-                          href={`/restaurants/${restaurant.id}`}
-                          className="text-xs font-semibold text-[#087F5B] hover:underline"
-                        >
-                          View Menu
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void handleQuickAddDish(restaurant.id, dish)
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#087F5B] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#066649]"
-                        >
-                          <Plus className="h-3 w-3" />
-                          Add
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : null}
 
@@ -533,13 +548,13 @@ function GenieChatContent() {
                   {msg.menu.items.map((dish) => (
                     <div
                       key={dish.id}
-                      className="flex items-center justify-between rounded-xl border border-[#E6E8E2] bg-white p-3"
+                      className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#1E1E1E] p-3"
                     >
                       <div>
-                        <p className="text-xs font-semibold text-[#173D32]">
+                        <p className="text-xs font-semibold text-white">
                           {dish.name}
                         </p>
-                        <p className="text-[11px] text-[#718078]">
+                        <p className="text-[11px] text-[#B8B8B8]">
                           ₹{dish.price} · {dish.veg_type}
                         </p>
                       </div>
@@ -548,7 +563,7 @@ function GenieChatContent() {
                         onClick={() =>
                           void handleQuickAddDish(msg.menu!.restaurant_id, dish)
                         }
-                        className="rounded-lg bg-[#087F5B] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#066649]"
+                        className="rounded-lg bg-[#F07832] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#D96522]"
                       >
                         Add
                       </button>
@@ -559,18 +574,18 @@ function GenieChatContent() {
 
               {/* Order Preview Confirmation Card */}
               {msg.preview ? (
-                <div className="mt-3 rounded-xl border border-[#087F5B]/30 bg-white p-4 space-y-2.5">
-                  <p className="text-xs font-bold text-[#173D32]">
+                <div className="mt-3 space-y-2.5 rounded-xl border border-[#F07832]/35 bg-[#1E1E1E] p-4">
+                  <p className="text-xs font-bold text-[#E8D8BD]">
                     {msg.preview.restaurant.name} · Quote Total ₹
                     {msg.preview.total}
                   </p>
-                  <ul className="space-y-1 text-xs text-[#718078]">
+                  <ul className="space-y-1 text-xs text-[#B8B8B8]">
                     {msg.preview.items.map((item) => (
                       <li key={item.dish_id} className="flex justify-between">
                         <span>
                           {item.quantity} × {item.name}
                         </span>
-                        <span className="font-semibold text-[#173D32]">
+                        <span className="font-semibold text-white">
                           ₹{item.line_total}
                         </span>
                       </li>
@@ -580,7 +595,7 @@ function GenieChatContent() {
                     type="button"
                     disabled={confirmingPreviewId === msg.preview.preview_id}
                     onClick={() => void handleConfirmPreview(msg.preview!)}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#087F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#066649] disabled:opacity-50"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#F07832] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D96522] disabled:opacity-50"
                   >
                     {confirmingPreviewId === msg.preview.preview_id ? (
                       <>
@@ -599,18 +614,18 @@ function GenieChatContent() {
 
               {/* Placed / Tracked Order */}
               {msg.order ? (
-                <div className="mt-3 flex items-center justify-between rounded-xl border border-[#E6E8E2] bg-white p-3 text-xs">
+                <div className="mt-3 flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#1E1E1E] p-3 text-xs">
                   <div>
-                    <p className="font-semibold text-[#173D32]">
+                    <p className="font-semibold text-white">
                       {msg.order.restaurant_name} · ₹{msg.order.total}
                     </p>
-                    <p className="text-[#718078]">
+                    <p className="text-[#B8B8B8]">
                       Status: {msg.order.status.replaceAll("_", " ")}
                     </p>
                   </div>
                   <Link
                     href={`/orders/${msg.order.id}`}
-                    className="rounded-lg bg-[#E8F0E8] px-3 py-1.5 font-semibold text-[#087F5B] hover:bg-[#087F5B] hover:text-white"
+                    className="rounded-lg bg-[#F07832]/15 px-3 py-1.5 font-semibold text-[#F07832] hover:bg-[#F07832] hover:text-white"
                   >
                     Track
                   </Link>
@@ -621,8 +636,8 @@ function GenieChatContent() {
         ))}
 
         {sending ? (
-          <div className="flex items-center gap-2 rounded-2xl border border-[#E6E8E2] bg-[#F8F7F2] px-4 py-3 text-xs font-medium text-[#718078] w-fit">
-            <Loader2 className="h-4 w-4 animate-spin text-[#087F5B]" />
+          <div className="flex w-fit items-center gap-2 rounded-2xl border border-white/[0.08] bg-[#242424] px-4 py-3 text-xs font-medium text-[#E8D8BD]">
+            <Loader2 className="h-4 w-4 animate-spin text-[#F07832]" />
             Calling backend MCP tool...
           </div>
         ) : null}
@@ -630,14 +645,14 @@ function GenieChatContent() {
       </div>
 
       {/* Suggested Prompts */}
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         {SUGGESTED_PROMPTS.map((prompt) => (
           <button
             key={prompt}
             type="button"
             disabled={sending}
             onClick={() => void sendPrompt(prompt)}
-            className="rounded-full border border-[#E6E8E2] bg-white px-3 py-1.5 text-xs font-medium text-[#173D32] hover:border-[#087F5B] hover:bg-[#E8F0E8] disabled:opacity-50"
+            className="rounded-full border border-white/10 bg-[#242424] px-3.5 py-1.5 text-xs font-medium text-[#E8D8BD] transition-colors hover:border-[#F07832] hover:text-white disabled:opacity-50"
           >
             {prompt}
           </button>
@@ -652,12 +667,12 @@ function GenieChatContent() {
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask Genie to find restaurants, filter dishes, or preview checkout..."
           aria-label="Message Twiggy Genie"
-          className="flex-1 rounded-2xl border border-[#E6E8E2] bg-white px-4 py-3 text-sm text-[#173D32] placeholder:text-[#718078] focus:border-[#087F5B] focus:outline-none"
+          className="flex-1 rounded-2xl border border-white/10 bg-[#242424] px-4 py-3 text-sm text-white placeholder:text-[#B8B8B8]/70 focus:border-[#F07832] focus:outline-none"
         />
         <button
           type="submit"
           disabled={sending || !input.trim()}
-          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#087F5B] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#066649] disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#F07832] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D96522] disabled:opacity-50"
         >
           <Send className="h-4 w-4" />
           <span className="hidden sm:inline">Send</span>
@@ -672,7 +687,7 @@ export default function GeniePage() {
     <Suspense
       fallback={
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="h-96 animate-pulse rounded-3xl border border-[#E6E8E2] bg-white" />
+          <div className="h-96 animate-pulse rounded-3xl border border-white/[0.08] bg-[#242424]" />
         </div>
       }
     >

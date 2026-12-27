@@ -1,15 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --bg-ivory: #F8F7F2;
-  --bg-sage: #E8F0E8;
-  --primary-emerald: #087F5B;
-  --primary-emerald-hover: #066649;
-  --text-forest: #173D32;
-  --accent-orange: #F49B45;
-  --card-white: #FFFFFF;
-  --text-muted: #718078;
-  --border-neutral: #E6E8E2;
+  --bg-main: #151515;
+  --bg-secondary: #1E1E1E;
+  --bg-card: #242424;
+  --accent-primary: #F07832;
+  --accent-primary-hover: #D96522;
+  --accent-secondary: #E8D8BD;
+  --text-main: #FFFFFF;
+  --text-secondary: #B8B8B8;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(232, 216, 189, 0.22);
 }
 
 * {
@@ -18,21 +19,44 @@
 
 html {
   scroll-behavior: smooth;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 body {
   margin: 0;
-  background-color: var(--bg-ivory);
-  color: var(--text-forest);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  font-family: var(--font-poppins), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+.font-serif-luxury {
+  font-family: var(--font-playfair), Georgia, "Times New Roman", serif;
+}
+
 ::selection {
-  background-color: #D3ECE2;
-  color: #173D32;
+  background-color: rgba(240, 120, 50, 0.28);
+  color: #FFFFFF;
+}
+
+/* Subtle custom scrollbar for dark luxury surfaces */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #151515;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2F2F2F;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #404040;
 }
 
 @media (prefers-reduced-motion: reduce) {

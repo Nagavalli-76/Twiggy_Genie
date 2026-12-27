@@ -43,20 +43,22 @@ export function AuthGate({
   };
 
   return (
-    <div className="mx-auto max-w-lg rounded-2xl border border-[#E6E8E2] bg-white p-6 sm:p-8 shadow-[0_6px_24px_rgba(23,61,50,0.06)]">
-      <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E8F0E8] text-[#087F5B]">
+    <div className="mx-auto max-w-lg rounded-3xl border border-white/[0.08] bg-[#242424] p-6 sm:p-8 shadow-[0_18px_50px_rgba(0,0,0,0.45)]">
+      <div className="flex items-center gap-3.5">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#F07832]/30 bg-[#1E1E1E] text-[#F07832]">
           <ShieldCheck className="h-6 w-6" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-[#173D32]">{title}</h2>
-          <p className="text-xs text-[#718078]">
+          <h2 className="font-serif-luxury text-xl font-semibold text-white">
+            {title}
+          </h2>
+          <p className="text-xs text-[#E8D8BD]/80">
             Powered by signed Bearer token authentication
           </p>
         </div>
       </div>
 
-      <p className="mt-4 text-sm leading-relaxed text-[#718078]">
+      <p className="mt-4 text-sm leading-relaxed text-[#B8B8B8]">
         {description}
       </p>
 
@@ -65,7 +67,7 @@ export function AuthGate({
           <div>
             <label
               htmlFor="auth-city"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#718078]"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#E8D8BD]"
             >
               Preferred City
             </label>
@@ -73,10 +75,10 @@ export function AuthGate({
               id="auth-city"
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#E6E8E2] bg-[#F8F7F2] px-3.5 py-2.5 text-sm font-medium text-[#173D32] focus:border-[#087F5B] focus:bg-white focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#1E1E1E] px-3.5 py-2.5 text-sm font-medium text-white focus:border-[#F07832] focus:outline-none"
             >
               {CITIES.map((c) => (
-                <option key={c} value={c}>
+                <option key={c} value={c} className="bg-[#1E1E1E] text-white">
                   {c}
                 </option>
               ))}
@@ -86,7 +88,7 @@ export function AuthGate({
           <div>
             <label
               htmlFor="auth-diet"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#718078]"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#E8D8BD]"
             >
               Dietary Preference
             </label>
@@ -94,21 +96,29 @@ export function AuthGate({
               id="auth-diet"
               value={diet}
               onChange={(e) => setDiet(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#E6E8E2] bg-[#F8F7F2] px-3.5 py-2.5 text-sm font-medium text-[#173D32] focus:border-[#087F5B] focus:bg-white focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#1E1E1E] px-3.5 py-2.5 text-sm font-medium text-white focus:border-[#F07832] focus:outline-none"
             >
-              <option value="veg">Vegetarian</option>
-              <option value="jain">Jain Friendly</option>
-              <option value="nonveg">Non-Vegetarian</option>
-              <option value="all">No Preference</option>
+              <option value="veg" className="bg-[#1E1E1E] text-white">
+                Vegetarian
+              </option>
+              <option value="jain" className="bg-[#1E1E1E] text-white">
+                Jain Friendly
+              </option>
+              <option value="nonveg" className="bg-[#1E1E1E] text-white">
+                Non-Vegetarian
+              </option>
+              <option value="all" className="bg-[#1E1E1E] text-white">
+                No Preference
+              </option>
             </select>
           </div>
         </div>
 
         <div>
-          <span className="block text-xs font-semibold uppercase tracking-wider text-[#718078]">
+          <span className="block text-xs font-semibold uppercase tracking-wider text-[#E8D8BD]">
             Allergens to Avoid
           </span>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-2.5 flex flex-wrap gap-2">
             {ALLERGENS.map((item) => {
               const selected = allergens.includes(item);
               return (
@@ -118,8 +128,8 @@ export function AuthGate({
                   onClick={() => toggleAllergen(item)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                     selected
-                      ? "border-[#087F5B] bg-[#E8F0E8] text-[#087F5B]"
-                      : "border-[#E6E8E2] bg-[#F8F7F2] text-[#718078] hover:border-[#087F5B]/40"
+                      ? "border-[#F07832] bg-[#F07832]/15 text-[#F07832]"
+                      : "border-white/10 bg-[#1E1E1E] text-[#B8B8B8] hover:border-[#E8D8BD]/40 hover:text-white"
                   }`}
                 >
                   {selected ? <CheckCircle2 className="h-3.5 w-3.5" /> : null}
@@ -133,9 +143,9 @@ export function AuthGate({
         {error ? (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-800"
+            className="flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-3 text-xs text-red-200"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
             <span>{error}</span>
           </div>
         ) : null}
@@ -143,7 +153,7 @@ export function AuthGate({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#087F5B] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#066649] disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#F07832] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#D96522] disabled:opacity-60"
         >
           {submitting ? (
             <>

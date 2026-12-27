@@ -14,8 +14,10 @@ import {
   XCircle,
 } from "lucide-react";
 import { AuthGate } from "@/components/AuthGate";
+import { FoodImage } from "@/components/FoodImage";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { getDishImage } from "@/lib/food-images";
 import type { OrderRecord, OrderStatus } from "@/lib/types";
 
 const LIFECYCLE_STEPS: Array<{ key: OrderStatus; label: string }> = [
@@ -106,7 +108,7 @@ export default function OrderTrackingPage() {
   if (authLoading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="h-64 animate-pulse rounded-2xl border border-[#E6E8E2] bg-white" />
+        <div className="h-64 animate-pulse rounded-2xl border border-white/[0.08] bg-[#242424]" />
       </div>
     );
   }
@@ -135,11 +137,11 @@ export default function OrderTrackingPage() {
     : -1;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link
           href="/orders"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#718078] hover:text-[#087F5B]"
+          className="inline-flex items-center gap-2 text-sm font-medium text-[#B8B8B8] transition-colors hover:text-[#E8D8BD]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to My Orders
@@ -147,7 +149,7 @@ export default function OrderTrackingPage() {
         <button
           type="button"
           onClick={() => void loadOrder()}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#E6E8E2] bg-white px-4 py-2 text-xs font-semibold text-[#173D32] hover:border-[#087F5B]"
+          className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#242424] px-4 py-2 text-xs font-semibold text-[#E8D8BD] transition-colors hover:border-[#F07832] hover:text-white"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           Refresh Status
@@ -157,36 +159,36 @@ export default function OrderTrackingPage() {
       {error ? (
         <div
           role="alert"
-          className="mt-6 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+          className="mt-6 flex items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200"
         >
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
           <span>{error}</span>
         </div>
       ) : null}
 
       {loading ? (
-        <div className="mt-6 h-80 animate-pulse rounded-3xl border border-[#E6E8E2] bg-white" />
+        <div className="mt-6 h-80 animate-pulse rounded-3xl border border-white/[0.08] bg-[#242424]" />
       ) : !order ? (
-        <div className="mt-6 rounded-2xl border border-[#E6E8E2] bg-white p-8 text-center text-sm text-[#718078]">
+        <div className="mt-6 rounded-2xl border border-white/[0.08] bg-[#242424] p-8 text-center text-sm text-[#B8B8B8]">
           Order not found.
         </div>
       ) : (
         <div className="mt-6 space-y-6">
           {/* Header & Status Banner */}
-          <section className="rounded-3xl border border-[#E6E8E2] bg-white p-6 sm:p-8 shadow-xs">
+          <section className="rounded-3xl border border-white/[0.08] bg-[#242424] p-6 sm:p-8 shadow-[0_14px_40px_rgba(0,0,0,0.35)]">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="font-mono text-xs text-[#718078]">
+                <p className="font-mono text-xs text-[#B8B8B8]">
                   Order ID: {order.id}
                 </p>
-                <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#173D32]">
+                <h1 className="font-serif-luxury mt-1.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
                   {order.restaurant_name}
                 </h1>
                 {order.estimated_delivery_at &&
                 order.status !== "CANCELLED" &&
                 order.status !== "DELIVERED" ? (
-                  <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-[#087F5B]">
-                    <Clock className="h-4 w-4" />
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-[#E8D8BD]">
+                    <Clock className="h-4 w-4 text-[#F07832]" />
                     Estimated delivery:{" "}
                     {new Date(order.estimated_delivery_at).toLocaleTimeString(
                       [],
@@ -202,10 +204,10 @@ export default function OrderTrackingPage() {
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-bold ${
                   order.status === "CANCELLED"
-                    ? "border-red-200 bg-red-50 text-red-700"
+                    ? "border-red-500/30 bg-red-500/15 text-red-300"
                     : order.status === "DELIVERED"
-                      ? "border-[#087F5B]/30 bg-[#E8F0E8] text-[#087F5B]"
-                      : "border-[#F49B45]/40 bg-[#FEF5EC] text-[#B86314]"
+                      ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+                      : "border-[#F07832]/40 bg-[#F07832]/15 text-[#F07832]"
                 }`}
               >
                 {order.status.replaceAll("_", " ")}
@@ -214,8 +216,8 @@ export default function OrderTrackingPage() {
 
             {/* 6-step Lifecycle Tracker */}
             {order.status === "CANCELLED" ? (
-              <div className="mt-6 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                <XCircle className="h-5 w-5 shrink-0" />
+              <div className="mt-6 flex items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                <XCircle className="h-5 w-5 shrink-0 text-red-400" />
                 <span>This order was cancelled.</span>
               </div>
             ) : (
@@ -228,22 +230,22 @@ export default function OrderTrackingPage() {
                       key={step.key}
                       className={`rounded-2xl border p-3 text-center transition-colors ${
                         current
-                          ? "border-[#087F5B] bg-[#E8F0E8]"
+                          ? "border-[#F07832] bg-[#F07832]/15"
                           : completed
-                            ? "border-[#087F5B]/30 bg-[#F8F7F2]"
-                            : "border-[#E6E8E2] bg-white opacity-60"
+                            ? "border-[#E8D8BD]/30 bg-[#1E1E1E]"
+                            : "border-white/[0.06] bg-[#151515] opacity-55"
                       }`}
                     >
-                      <div className="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#087F5B] border border-[#E6E8E2]">
+                      <div className="mx-auto flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-[#242424]">
                         {completed ? (
-                          <CheckCircle2 className="h-4 w-4 text-[#087F5B]" />
+                          <CheckCircle2 className="h-4 w-4 text-[#F07832]" />
                         ) : (
-                          <span className="text-xs font-semibold text-[#718078]">
+                          <span className="text-xs font-semibold text-[#B8B8B8]">
                             {index + 1}
                           </span>
                         )}
                       </div>
-                      <p className="mt-2 text-xs font-semibold text-[#173D32]">
+                      <p className="mt-2 text-xs font-semibold text-white">
                         {step.label}
                       </p>
                     </div>
@@ -254,13 +256,13 @@ export default function OrderTrackingPage() {
 
             {/* Action Buttons */}
             {canCancel || canAdvance ? (
-              <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#E6E8E2] pt-5">
+              <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/[0.08] pt-5">
                 {canCancel ? (
                   <button
                     type="button"
                     disabled={actionBusy}
                     onClick={() => void handleCancel()}
-                    className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-50"
                   >
                     {actionBusy ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -276,9 +278,9 @@ export default function OrderTrackingPage() {
                     type="button"
                     disabled={actionBusy}
                     onClick={() => void handleAdvance()}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#E6E8E2] bg-[#F8F7F2] px-4 py-2.5 text-xs font-semibold text-[#173D32] hover:border-[#087F5B] disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#1E1E1E] px-4 py-2.5 text-xs font-semibold text-[#E8D8BD] hover:border-[#F07832] hover:text-white disabled:opacity-50"
                   >
-                    <FastForward className="h-3.5 w-3.5 text-[#087F5B]" />
+                    <FastForward className="h-3.5 w-3.5 text-[#F07832]" />
                     Simulate Next Status
                   </button>
                 ) : null}
@@ -288,48 +290,61 @@ export default function OrderTrackingPage() {
 
           {/* Ordered Items & Status History */}
           <div className="grid gap-6 md:grid-cols-2">
-            <section className="rounded-2xl border border-[#E6E8E2] bg-white p-6">
-              <h2 className="text-base font-semibold text-[#173D32]">
+            <section className="rounded-2xl border border-white/[0.08] bg-[#242424] p-6">
+              <h2 className="font-serif-luxury text-lg font-semibold text-white">
                 Ordered Items
               </h2>
-              <div className="mt-4 divide-y divide-[#E6E8E2] text-sm">
-                {order.items.map((item) => (
-                  <div
-                    key={item.dish_id}
-                    className="flex items-center justify-between py-3"
-                  >
-                    <div>
-                      <p className="font-medium text-[#173D32]">{item.name}</p>
-                      <p className="text-xs text-[#718078]">
-                        {item.quantity} × ₹{item.unit_price}
-                      </p>
+              <div className="mt-4 divide-y divide-white/[0.08] text-sm">
+                {order.items.map((item) => {
+                  const dishImg = getDishImage(item.name);
+                  return (
+                    <div
+                      key={item.dish_id}
+                      className="flex items-center justify-between gap-3 py-3"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#1E1E1E]">
+                          <FoodImage
+                            src={dishImg.src}
+                            alt={dishImg.alt}
+                            fallbackLabel={item.name}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <div>
+                          <p className="font-medium text-white">{item.name}</p>
+                          <p className="text-xs text-[#B8B8B8]">
+                            {item.quantity} × ₹{item.unit_price}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="font-semibold text-white">
+                        ₹{item.line_total}
+                      </span>
                     </div>
-                    <span className="font-semibold text-[#173D32]">
-                      ₹{item.line_total}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
-              <div className="mt-3 flex items-center justify-between border-t border-[#E6E8E2] pt-3 text-base font-bold text-[#173D32]">
+              <div className="mt-3 flex items-center justify-between border-t border-white/[0.08] pt-3 text-base font-bold text-white">
                 <span>Total</span>
                 <span>₹{order.total}</span>
               </div>
             </section>
 
-            <section className="rounded-2xl border border-[#E6E8E2] bg-white p-6">
-              <h2 className="text-base font-semibold text-[#173D32]">
+            <section className="rounded-2xl border border-white/[0.08] bg-[#242424] p-6">
+              <h2 className="font-serif-luxury text-lg font-semibold text-white">
                 Status History
               </h2>
               <ol className="mt-4 space-y-3">
                 {order.status_history.map((event, idx) => (
                   <li
                     key={`${event.status}-${idx}`}
-                    className="flex items-start justify-between gap-4 rounded-xl bg-[#F8F7F2] px-3.5 py-2.5 text-xs"
+                    className="flex items-start justify-between gap-4 rounded-xl border border-white/[0.06] bg-[#1E1E1E] px-3.5 py-2.5 text-xs"
                   >
-                    <span className="font-semibold text-[#173D32]">
+                    <span className="font-semibold text-[#E8D8BD]">
                       {event.status.replaceAll("_", " ")}
                     </span>
-                    <span className="text-[#718078]">
+                    <span className="text-[#B8B8B8]">
                       {new Date(event.occurred_at).toLocaleString([], {
                         dateStyle: "short",
                         timeStyle: "medium",

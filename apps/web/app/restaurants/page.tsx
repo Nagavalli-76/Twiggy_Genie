@@ -25,7 +25,7 @@ function RestaurantsContent() {
   const [excludedAllergens, setExcludedAllergens] = useState<string[]>([]);
   const [priceBand, setPriceBand] = useState<string>("");
   const [openOnly, setOpenOnly] = useState<boolean>(false);
-  const [keyword, setKeyword] = useState<string>("");
+  const [keyword, setKeyword] = useState<string>(searchParams.get("q") ?? "");
   const [page, setPage] = useState(0);
 
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
@@ -131,16 +131,16 @@ function RestaurantsContent() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#087F5B]">
-            Verified Directory
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F07832]">
+            Verified Kitchens
           </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#173D32]">
+          <h1 className="font-serif-luxury mt-1.5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
             Discover Restaurants
           </h1>
-          <p className="mt-1 text-sm text-[#718078]">
+          <p className="mt-1.5 text-sm text-[#B8B8B8]">
             Filter by city, cuisine, dietary preference, allergens, price band,
             and live open status.
           </p>
@@ -149,18 +149,53 @@ function RestaurantsContent() {
         <button
           type="button"
           onClick={() => setShowFilters((v) => !v)}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E6E8E2] bg-white px-4 py-2.5 text-sm font-semibold text-[#173D32] lg:hidden"
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#242424] px-4 py-2.5 text-sm font-medium text-white lg:hidden"
         >
-          <SlidersHorizontal className="h-4 w-4 text-[#087F5B]" />
+          <SlidersHorizontal className="h-4 w-4 text-[#F07832]" />
           {showFilters ? "Hide Filters" : "Show Filters"}
         </button>
       </div>
 
+      {/* Category Quick Pills */}
+      <div className="mt-6 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setCuisine("");
+            setPage(0);
+          }}
+          className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
+            cuisine === ""
+              ? "border-[#F07832] bg-[#F07832] text-white"
+              : "border-white/10 bg-[#242424] text-[#B8B8B8] hover:border-[#E8D8BD]/40 hover:text-white"
+          }`}
+        >
+          All Cuisines
+        </button>
+        {CUISINES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => {
+              setCuisine(c === cuisine ? "" : c);
+              setPage(0);
+            }}
+            className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
+              cuisine === c
+                ? "border-[#F07832] bg-[#F07832] text-white"
+                : "border-white/10 bg-[#242424] text-[#B8B8B8] hover:border-[#E8D8BD]/40 hover:text-white"
+            }`}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
       {/* Search & Filter Panel */}
-      <section className="mt-6 rounded-2xl border border-[#E6E8E2] bg-white p-4 sm:p-5 shadow-xs">
+      <section className="mt-5 rounded-2xl border border-white/[0.08] bg-[#1E1E1E] p-4 sm:p-5 shadow-[0_12px_36px_rgba(0,0,0,0.3)]">
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#718078]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#F07832]" />
             <input
               type="text"
               value={keyword}
@@ -170,11 +205,11 @@ function RestaurantsContent() {
               }}
               placeholder="Search restaurant name, cuisine, or description..."
               aria-label="Search restaurants"
-              className="w-full rounded-xl border border-[#E6E8E2] bg-[#F8F7F2] py-2.5 pl-10 pr-4 text-sm text-[#173D32] placeholder:text-[#718078] focus:border-[#087F5B] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-white/10 bg-[#242424] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-[#B8B8B8]/70 focus:border-[#F07832] focus:outline-none"
             />
           </div>
 
-          <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#E6E8E2] bg-[#F8F7F2] px-4 py-2.5 text-sm font-medium text-[#173D32]">
+          <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border border-white/10 bg-[#242424] px-4 py-2.5 text-sm font-medium text-white">
             <input
               type="checkbox"
               checked={openOnly}
@@ -182,7 +217,7 @@ function RestaurantsContent() {
                 setOpenOnly(e.target.checked);
                 setPage(0);
               }}
-              className="h-4 w-4 rounded border-[#E6E8E2] accent-[#087F5B]"
+              className="h-4 w-4 rounded border-white/20 accent-[#F07832]"
             />
             Open now only
           </label>
@@ -191,7 +226,7 @@ function RestaurantsContent() {
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E6E8E2] px-4 py-2.5 text-xs font-semibold text-[#718078] hover:border-[#087F5B] hover:text-[#173D32]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-[#242424] px-4 py-2.5 text-xs font-semibold text-[#E8D8BD] hover:border-[#F07832] hover:text-white"
             >
               <X className="h-3.5 w-3.5" />
               Clear all
@@ -200,7 +235,7 @@ function RestaurantsContent() {
         </div>
 
         <div
-          className={`mt-4 space-y-4 border-t border-[#E6E8E2] pt-4 ${
+          className={`mt-4 space-y-4 border-t border-white/[0.08] pt-4 ${
             showFilters ? "block" : "hidden lg:block"
           }`}
         >
@@ -208,7 +243,7 @@ function RestaurantsContent() {
             <div>
               <label
                 htmlFor="filter-city"
-                className="block text-xs font-semibold uppercase tracking-wider text-[#718078]"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#E8D8BD]"
               >
                 City
               </label>
@@ -219,7 +254,7 @@ function RestaurantsContent() {
                   setCity(e.target.value);
                   setPage(0);
                 }}
-                className="mt-1.5 w-full rounded-xl border border-[#E6E8E2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#173D32] focus:border-[#087F5B] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#242424] px-3 py-2 text-sm text-white focus:border-[#F07832] focus:outline-none"
               >
                 <option value="">All cities</option>
                 {CITIES.map((c) => (
@@ -233,7 +268,7 @@ function RestaurantsContent() {
             <div>
               <label
                 htmlFor="filter-cuisine"
-                className="block text-xs font-semibold uppercase tracking-wider text-[#718078]"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#E8D8BD]"
               >
                 Cuisine
               </label>
@@ -244,7 +279,7 @@ function RestaurantsContent() {
                   setCuisine(e.target.value);
                   setPage(0);
                 }}
-                className="mt-1.5 w-full rounded-xl border border-[#E6E8E2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#173D32] focus:border-[#087F5B] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#242424] px-3 py-2 text-sm text-white focus:border-[#F07832] focus:outline-none"
               >
                 <option value="">All cuisines</option>
                 {CUISINES.map((c) => (
@@ -258,7 +293,7 @@ function RestaurantsContent() {
             <div>
               <label
                 htmlFor="filter-diet"
-                className="block text-xs font-semibold uppercase tracking-wider text-[#718078]"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#E8D8BD]"
               >
                 Dietary Option
               </label>
@@ -269,7 +304,7 @@ function RestaurantsContent() {
                   setDiet(e.target.value);
                   setPage(0);
                 }}
-                className="mt-1.5 w-full rounded-xl border border-[#E6E8E2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#173D32] focus:border-[#087F5B] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#242424] px-3 py-2 text-sm text-white focus:border-[#F07832] focus:outline-none"
               >
                 <option value="">Any diet</option>
                 <option value="veg">Vegetarian</option>
@@ -281,7 +316,7 @@ function RestaurantsContent() {
             <div>
               <label
                 htmlFor="filter-price"
-                className="block text-xs font-semibold uppercase tracking-wider text-[#718078]"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#E8D8BD]"
               >
                 Max Price Band
               </label>
@@ -292,7 +327,7 @@ function RestaurantsContent() {
                   setPriceBand(e.target.value);
                   setPage(0);
                 }}
-                className="mt-1.5 w-full rounded-xl border border-[#E6E8E2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#173D32] focus:border-[#087F5B] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#242424] px-3 py-2 text-sm text-white focus:border-[#F07832] focus:outline-none"
               >
                 <option value="">Any price</option>
                 <option value="1">₹ (Budget)</option>
@@ -304,11 +339,11 @@ function RestaurantsContent() {
           </div>
 
           <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#718078]">
-              <Filter className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#E8D8BD]">
+              <Filter className="h-3.5 w-3.5 text-[#F07832]" />
               Exclude Allergens
             </span>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2.5 flex flex-wrap gap-2">
               {ALLERGENS.map((allergen) => {
                 const active = excludedAllergens.includes(allergen);
                 return (
@@ -318,8 +353,8 @@ function RestaurantsContent() {
                     onClick={() => toggleAllergen(allergen)}
                     className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                       active
-                        ? "border-[#087F5B] bg-[#087F5B] text-white"
-                        : "border-[#E6E8E2] bg-[#F8F7F2] text-[#718078] hover:border-[#087F5B]/40 hover:text-[#173D32]"
+                        ? "border-[#F07832] bg-[#F07832] text-white"
+                        : "border-white/10 bg-[#242424] text-[#B8B8B8] hover:border-[#E8D8BD]/40 hover:text-white"
                     }`}
                   >
                     No {allergen.replace("_", " ")}
@@ -332,7 +367,7 @@ function RestaurantsContent() {
       </section>
 
       {/* Results Header */}
-      <div className="mt-6 flex items-center justify-between text-xs font-medium text-[#718078]">
+      <div className="mt-6 flex items-center justify-between text-xs font-medium text-[#B8B8B8]">
         <span>
           {loading
             ? "Searching catalogue..."
@@ -347,18 +382,18 @@ function RestaurantsContent() {
 
       {/* Results Grid */}
       {error ? (
-        <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 p-6 sm:flex-row sm:items-center">
-          <div className="flex items-start gap-3 text-sm text-red-800">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+        <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-red-500/30 bg-red-500/10 p-6 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3 text-sm text-red-200">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
             <div>
               <p className="font-semibold">Unable to load restaurants</p>
-              <p className="mt-0.5 text-xs text-red-700">{error}</p>
+              <p className="mt-0.5 text-xs text-red-200/80">{error}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => void fetchRestaurants()}
-            className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2 text-xs font-semibold text-red-800 hover:bg-red-100"
+            className="inline-flex items-center gap-2 rounded-xl border border-red-400/30 bg-[#1E1E1E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#242424]"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Retry
@@ -369,22 +404,22 @@ function RestaurantsContent() {
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="h-80 animate-pulse rounded-2xl border border-[#E6E8E2] bg-white"
+              className="h-80 animate-pulse rounded-2xl border border-white/[0.08] bg-[#242424]"
             />
           ))}
         </div>
       ) : restaurants.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-[#E6E8E2] bg-white p-12 text-center">
-          <p className="text-base font-semibold text-[#173D32]">
+        <div className="mt-8 rounded-2xl border border-white/[0.08] bg-[#242424] p-12 text-center">
+          <p className="font-serif-luxury text-xl font-semibold text-white">
             No restaurants match these filters
           </p>
-          <p className="mt-1 text-sm text-[#718078]">
+          <p className="mt-1.5 text-sm text-[#B8B8B8]">
             Try broadening your city, price band, or allergen exclusions.
           </p>
           <button
             type="button"
             onClick={resetFilters}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#087F5B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#066649]"
+            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#F07832] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#D96522]"
           >
             Reset all filters
           </button>
@@ -398,23 +433,23 @@ function RestaurantsContent() {
           </div>
 
           {totalPages > 1 ? (
-            <div className="mt-8 flex items-center justify-center gap-3">
+            <div className="mt-10 flex items-center justify-center gap-3">
               <button
                 type="button"
                 disabled={page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="rounded-xl border border-[#E6E8E2] bg-white px-4 py-2 text-sm font-semibold text-[#173D32] hover:border-[#087F5B] disabled:opacity-40"
+                className="rounded-xl border border-white/10 bg-[#242424] px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-[#F07832] disabled:opacity-40"
               >
                 Previous
               </button>
-              <span className="text-sm font-medium text-[#718078]">
+              <span className="text-sm font-medium text-[#B8B8B8]">
                 {page + 1} / {totalPages}
               </span>
               <button
                 type="button"
                 disabled={page + 1 >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="rounded-xl border border-[#E6E8E2] bg-white px-4 py-2 text-sm font-semibold text-[#173D32] hover:border-[#087F5B] disabled:opacity-40"
+                className="rounded-xl border border-white/10 bg-[#242424] px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-[#F07832] disabled:opacity-40"
               >
                 Next
               </button>
@@ -431,12 +466,12 @@ export default function RestaurantsPage() {
     <Suspense
       fallback={
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="h-10 w-64 animate-pulse rounded-xl bg-white" />
+          <div className="h-10 w-64 animate-pulse rounded-xl bg-[#242424]" />
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, idx) => (
               <div
                 key={idx}
-                className="h-80 animate-pulse rounded-2xl border border-[#E6E8E2] bg-white"
+                className="h-80 animate-pulse rounded-2xl border border-white/[0.08] bg-[#242424]"
               />
             ))}
           </div>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -17,9 +17,11 @@ import {
 } from "lucide-react";
 import { AuthGate } from "@/components/AuthGate";
 import { CuisineVisual } from "@/components/CuisineVisual";
+import { FoodImage } from "@/components/FoodImage";
 import { formatPriceBand } from "@/components/RestaurantCard";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { getDishImage } from "@/lib/food-images";
 import { ALLERGENS, type Dish, type Restaurant } from "@/lib/types";
 
 export default function RestaurantMenuPage() {
@@ -36,6 +38,7 @@ export default function RestaurantMenuPage() {
   const [diet, setDiet] = useState<string>("");
   const [excludedAllergens, setExcludedAllergens] = useState<string[]>([]);
   const [maxPrice, setMaxPrice] = useState<string>("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
 
   const [addingDishId, setAddingDishId] = useState<string | null>(null);
   const [cartFeedback, setCartFeedback] = useState<{
@@ -138,15 +141,31 @@ export default function RestaurantMenuPage() {
     }
   };
 
+  const menuCategories = useMemo(() => {
+    if (!restaurant) return ["All"];
+    const cats = new Set<string>();
+    for (const d of dishes) {
+      cats.add(getDishImage(d.name, restaurant.cuisine).category);
+    }
+    return ["All", ...Array.from(cats)];
+  }, [dishes, restaurant]);
+
+  const visibleDishes = useMemo(() => {
+    if (!restaurant || selectedCategory === "All") return dishes;
+    return dishes.filter(
+      (d) => getDishImage(d.name, restaurant.cuisine).category === selectedCategory,
+    );
+  }, [dishes, restaurant, selectedCategory]);
+
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="h-56 animate-pulse rounded-3xl border border-[#E6E8E2] bg-white" />
+        <div className="h-72 animate-pulse rounded-3xl border border-white/[0.08] bg-[#242424]" />
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="h-40 animate-pulse rounded-2xl border border-[#E6E8E2] bg-white"
+              className="h-44 animate-pulse rounded-2xl border border-white/[0.08] bg-[#242424]"
             />
           ))}
         </div>
@@ -159,14 +178,14 @@ export default function RestaurantMenuPage() {
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
         <Link
           href="/restaurants"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#087F5B] hover:underline"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#E8D8BD] hover:text-[#F07832]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to restaurants
         </Link>
-        <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-800">
+        <div className="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 p-6 text-sm text-red-200">
           <p className="font-semibold">Restaurant not available</p>
-          <p className="mt-1">{error ?? "Restaurant not found."}</p>
+          <p className="mt-1 text-red-200/80">{error ?? "Restaurant not found."}</p>
         </div>
       </div>
     );
@@ -181,67 +200,75 @@ export default function RestaurantMenuPage() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <Link
         href="/restaurants"
-        className="inline-flex items-center gap-2 text-sm font-semibold text-[#718078] hover:text-[#087F5B]"
+        className="inline-flex items-center gap-2 text-sm font-medium text-[#B8B8B8] transition-colors hover:text-[#E8D8BD]"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Discover Restaurants
       </Link>
 
-      {/* Restaurant Header Card */}
-      <section className="mt-5 overflow-hidden rounded-3xl border border-[#E6E8E2] bg-white shadow-xs">
-        <CuisineVisual cuisine={restaurant.cuisine} compact />
+      {/* Restaurant Cover & Info */}
+      <section className="mt-5 overflow-hidden rounded-3xl border border-white/[0.08] bg-[#242424] shadow-[0_18px_50px_rgba(0,0,0,0.45)]">
+        <div className="relative">
+          <CuisineVisual cuisine={restaurant.cuisine} compact />
+          <div className="absolute bottom-4 left-6 z-10">
+            <span className="rounded-full border border-white/15 bg-[#151515]/80 px-3 py-1 text-[11px] font-medium text-[#E8D8BD] backdrop-blur-md">
+              {restaurant.cuisine} Culinary Showcase
+            </span>
+          </div>
+        </div>
+
         <div className="p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[#E8F0E8] px-3 py-1 text-xs font-semibold text-[#087F5B]">
+                <span className="rounded-full border border-[#F07832]/30 bg-[#F07832]/15 px-3 py-1 text-xs font-semibold text-[#F07832]">
                   {restaurant.cuisine}
                 </span>
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
                     restaurant.is_open
-                      ? "bg-[#E8F0E8] text-[#087F5B]"
-                      : "bg-[#F8F7F2] text-[#718078] border border-[#E6E8E2]"
+                      ? "border border-emerald-400/30 bg-emerald-500/10 text-emerald-300"
+                      : "border border-white/10 bg-[#1E1E1E] text-[#B8B8B8]"
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      restaurant.is_open ? "bg-[#087F5B]" : "bg-[#718078]"
+                      restaurant.is_open ? "bg-emerald-400" : "bg-[#B8B8B8]"
                     }`}
                   />
                   {restaurant.is_open ? "Open for orders" : "Currently closed"}
                 </span>
-                <span className="rounded-full border border-[#E6E8E2] bg-[#F8F7F2] px-3 py-1 text-xs font-semibold text-[#173D32]">
+                <span className="rounded-full border border-white/10 bg-[#1E1E1E] px-3 py-1 text-xs font-semibold text-[#E8D8BD]">
                   {formatPriceBand(restaurant.price_band)}
                 </span>
               </div>
 
-              <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#173D32]">
+              <h1 className="font-serif-luxury mt-3.5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
                 {restaurant.name}
               </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#718078]">
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#B8B8B8]">
                 {restaurant.description}
               </p>
             </div>
 
-            <div className="flex items-center gap-2 rounded-2xl border border-[#E6E8E2] bg-[#F8F7F2] px-4 py-3">
-              <Star className="h-5 w-5 fill-[#F49B45] text-[#F49B45]" />
+            <div className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-[#1E1E1E] px-4 py-3">
+              <Star className="h-5 w-5 fill-[#F07832] text-[#F07832]" />
               <div>
-                <p className="text-lg font-bold leading-none text-[#173D32]">
+                <p className="text-lg font-bold leading-none text-white">
                   {restaurant.rating.toFixed(1)}
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#718078]">Rating</p>
+                <p className="mt-0.5 text-[11px] text-[#B8B8B8]">Rating</p>
               </div>
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-6 border-t border-[#E6E8E2] pt-4 text-xs font-medium text-[#718078]">
+          <div className="mt-5 flex flex-wrap items-center gap-6 border-t border-white/[0.08] pt-4 text-xs font-medium text-[#B8B8B8]">
             <span className="inline-flex items-center gap-1.5">
-              <MapPin className="h-4 w-4 text-[#087F5B]" />
+              <MapPin className="h-4 w-4 text-[#F07832]" />
               {restaurant.city}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Clock className="h-4 w-4 text-[#087F5B]" />
+              <Clock className="h-4 w-4 text-[#E8D8BD]" />
               Open hours: {restaurant.open_hours}
             </span>
           </div>
@@ -264,22 +291,22 @@ export default function RestaurantMenuPage() {
           role="status"
           className={`mt-6 flex items-center justify-between gap-4 rounded-2xl border px-4 py-3 text-sm ${
             cartFeedback.type === "success"
-              ? "border-[#087F5B]/30 bg-[#E8F0E8] text-[#173D32]"
-              : "border-red-200 bg-red-50 text-red-800"
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+              : "border-red-500/30 bg-red-500/10 text-red-200"
           }`}
         >
           <div className="flex items-center gap-2.5">
             {cartFeedback.type === "success" ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#087F5B]" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
             ) : (
-              <AlertCircle className="h-4 w-4 shrink-0" />
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
             )}
             <span>{cartFeedback.message}</span>
           </div>
           {cartFeedback.type === "success" ? (
             <Link
               href="/cart"
-              className="shrink-0 rounded-xl bg-[#087F5B] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#066649]"
+              className="shrink-0 rounded-xl bg-[#F07832] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#D96522]"
             >
               View Cart
             </Link>
@@ -288,12 +315,12 @@ export default function RestaurantMenuPage() {
       ) : null}
 
       {/* Menu Filter Bar */}
-      <section className="mt-8 rounded-2xl border border-[#E6E8E2] bg-white p-4 sm:p-5">
+      <section className="mt-8 rounded-2xl border border-white/[0.08] bg-[#1E1E1E] p-4 sm:p-5">
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label
               htmlFor="menu-diet"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#718078]"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#E8D8BD]"
             >
               Dietary Filter
             </label>
@@ -304,7 +331,7 @@ export default function RestaurantMenuPage() {
                 setDiet(e.target.value);
                 void applyMenuFilters(e.target.value, excludedAllergens, maxPrice);
               }}
-              className="mt-1.5 w-full rounded-xl border border-[#E6E8E2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#173D32] focus:border-[#087F5B] focus:bg-white focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#242424] px-3 py-2 text-sm text-white focus:border-[#F07832] focus:outline-none"
             >
               <option value="">All dishes</option>
               <option value="veg">Vegetarian only</option>
@@ -316,7 +343,7 @@ export default function RestaurantMenuPage() {
           <div>
             <label
               htmlFor="menu-max-price"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#718078]"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#E8D8BD]"
             >
               Max Dish Price (₹)
             </label>
@@ -331,21 +358,21 @@ export default function RestaurantMenuPage() {
                 setMaxPrice(e.target.value);
                 void applyMenuFilters(diet, excludedAllergens, e.target.value);
               }}
-              className="mt-1.5 w-full rounded-xl border border-[#E6E8E2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#173D32] placeholder:text-[#718078] focus:border-[#087F5B] focus:bg-white focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#242424] px-3 py-2 text-sm text-white placeholder:text-[#B8B8B8]/60 focus:border-[#F07832] focus:outline-none"
             />
           </div>
 
           <div className="flex items-end">
-            <span className="text-xs font-medium text-[#718078]">
+            <span className="text-xs font-medium text-[#B8B8B8]">
               {menuLoading
                 ? "Filtering menu..."
-                : `${dishes.length} dish${dishes.length === 1 ? "" : "es"} shown`}
+                : `${visibleDishes.length} dish${visibleDishes.length === 1 ? "" : "es"} shown`}
             </span>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#E6E8E2] pt-3">
-          <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-[#718078]">
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-3">
+          <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-[#E8D8BD]">
             Avoid Allergens:
           </span>
           {ALLERGENS.map((allergen) => {
@@ -357,8 +384,8 @@ export default function RestaurantMenuPage() {
                 onClick={() => toggleAllergen(allergen)}
                 className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                   active
-                    ? "border-[#087F5B] bg-[#087F5B] text-white"
-                    : "border-[#E6E8E2] bg-[#F8F7F2] text-[#718078] hover:border-[#087F5B]/40"
+                    ? "border-[#F07832] bg-[#F07832] text-white"
+                    : "border-white/10 bg-[#242424] text-[#B8B8B8] hover:border-[#E8D8BD]/40 hover:text-white"
                 }`}
               >
                 No {allergen.replace("_", " ")}
@@ -368,98 +395,120 @@ export default function RestaurantMenuPage() {
         </div>
       </section>
 
-      {/* Menu Items Grid */}
+      {/* Menu Categories & Items Grid */}
       <section className="mt-8">
-        <h2 className="text-xl font-bold tracking-tight text-[#173D32]">
-          Menu
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className="font-serif-luxury text-2xl font-semibold tracking-tight text-white">
+            Curated Menu
+          </h2>
+          {menuCategories.length > 2 ? (
+            <div className="flex flex-wrap gap-2">
+              {menuCategories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`rounded-full border px-3.5 py-1 text-xs font-medium transition-colors ${
+                    selectedCategory === cat
+                      ? "border-[#F07832] bg-[#F07832] text-white"
+                      : "border-white/10 bg-[#242424] text-[#B8B8B8] hover:border-[#E8D8BD]/40 hover:text-white"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
 
-        {dishes.length === 0 ? (
-          <div className="mt-4 rounded-2xl border border-[#E6E8E2] bg-white p-10 text-center">
-            <p className="text-base font-semibold text-[#173D32]">
+        {visibleDishes.length === 0 ? (
+          <div className="mt-5 rounded-2xl border border-white/[0.08] bg-[#242424] p-10 text-center">
+            <p className="font-serif-luxury text-lg font-semibold text-white">
               No dishes match your selected filters
             </p>
-            <p className="mt-1 text-sm text-[#718078]">
-              Try clearing the dietary or allergen filters to view the full
-              menu.
+            <p className="mt-1 text-sm text-[#B8B8B8]">
+              Try clearing the dietary, category, or allergen filters to view the
+              full menu.
             </p>
           </div>
         ) : (
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {dishes.map((dish) => {
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            {visibleDishes.map((dish) => {
               const inCartQty = cartQtyForDish(dish.id);
               const isAdding = addingDishId === dish.id;
+              const dishImg = getDishImage(dish.name, restaurant.cuisine);
               return (
                 <article
                   key={dish.id}
-                  className="flex flex-col justify-between rounded-2xl border border-[#E6E8E2] bg-white p-5 shadow-xs transition-all hover:border-[#087F5B]/30"
+                  className="group flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#242424] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:border-[#F07832]/40"
                 >
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                            dish.veg_type === "veg"
-                              ? "bg-[#E8F0E8] text-[#087F5B]"
+                  <div className="flex gap-4">
+                    <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#1E1E1E]">
+                      <FoodImage
+                        src={dishImg.src}
+                        alt={dishImg.alt}
+                        fallbackLabel={dish.name}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                              dish.veg_type === "veg"
+                                ? "bg-emerald-500/15 text-emerald-300"
+                                : dish.veg_type === "egg"
+                                  ? "bg-amber-500/15 text-amber-300"
+                                  : "bg-[#F07832]/15 text-[#F07832]"
+                            }`}
+                          >
+                            {dish.veg_type === "veg"
+                              ? "VEG"
                               : dish.veg_type === "egg"
-                                ? "bg-amber-50 text-amber-800"
-                                : "bg-orange-50 text-[#B86314]"
-                          }`}
-                        >
-                          {dish.veg_type === "veg"
-                            ? "VEG"
-                            : dish.veg_type === "egg"
-                              ? "EGG"
-                              : "NON-VEG"}
-                        </span>
-                        {dish.jain_friendly ? (
-                          <span className="rounded-full border border-[#087F5B]/25 bg-[#F8F7F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#087F5B]">
-                            Jain Friendly
+                                ? "EGG"
+                                : "NON-VEG"}
                           </span>
-                        ) : null}
+                          {dish.jain_friendly ? (
+                            <span className="rounded-full border border-[#E8D8BD]/30 bg-[#1E1E1E] px-2 py-0.5 text-[10px] font-medium text-[#E8D8BD]">
+                              Jain Friendly
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-white">
+                          <Star className="h-3.5 w-3.5 fill-[#F07832] text-[#F07832]" />
+                          {dish.rating.toFixed(1)}
+                        </span>
                       </div>
 
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#173D32]">
-                        <Star className="h-3.5 w-3.5 fill-[#F49B45] text-[#F49B45]" />
-                        {dish.rating.toFixed(1)}
-                      </span>
-                    </div>
+                      <h3 className="mt-2 text-base font-semibold text-white">
+                        {dish.name}
+                      </h3>
 
-                    <h3 className="mt-3 text-base font-semibold text-[#173D32]">
-                      {dish.name}
-                    </h3>
+                      <p className="mt-1 text-xs text-[#B8B8B8]">
+                        {dishImg.category} · Prepared fresh in {dish.prep_minutes} mins
+                      </p>
 
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#718078]">
-                      <span className="inline-flex items-center gap-1">
-                        <Flame className="h-3.5 w-3.5 text-[#F49B45]" />
-                        Spice {dish.spice_level}/5
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" />
-                        {dish.prep_minutes} mins prep
-                      </span>
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {dish.allergens.length > 0 ? (
-                        dish.allergens.map((allergen) => (
-                          <span
-                            key={allergen}
-                            className="rounded-md border border-[#E6E8E2] bg-[#F8F7F2] px-2 py-0.5 text-[11px] text-[#718078]"
-                          >
-                            Contains {allergen.replace("_", " ")}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="rounded-md bg-[#F8F7F2] px-2 py-0.5 text-[11px] text-[#718078]">
-                          No listed allergens
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#B8B8B8]">
+                        <span className="inline-flex items-center gap-1">
+                          <Flame className="h-3.5 w-3.5 text-[#F07832]" />
+                          Spice {dish.spice_level}/5
                         </span>
-                      )}
+                        {dish.allergens.length > 0 ? (
+                          <span className="text-[#E8D8BD]/80">
+                            Contains {dish.allergens.map((a) => a.replace("_", " ")).join(", ")}
+                          </span>
+                        ) : (
+                          <span>No listed allergens</span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-[#E6E8E2] pt-4">
-                    <span className="text-lg font-bold text-[#173D32]">
+                  <div className="mt-4 flex items-center justify-between border-t border-white/[0.08] pt-3.5">
+                    <span className="text-lg font-bold text-white">
                       ₹{dish.price}
                     </span>
 
@@ -467,7 +516,7 @@ export default function RestaurantMenuPage() {
                       type="button"
                       disabled={!restaurant.is_open || isAdding}
                       onClick={() => void handleAddToCart(dish)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#087F5B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#066649] disabled:cursor-not-allowed disabled:bg-[#E6E8E2] disabled:text-[#718078]"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#F07832] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#D96522] disabled:cursor-not-allowed disabled:bg-[#1E1E1E] disabled:text-[#B8B8B8]/50"
                     >
                       {isAdding ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -491,22 +540,24 @@ export default function RestaurantMenuPage() {
       {/* Sticky Cart Bar if items in cart */}
       {cartItemCount > 0 ? (
         <div className="sticky bottom-20 z-30 mt-8 lg:bottom-6">
-          <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#087F5B]/30 bg-[#173D32] px-5 py-3.5 text-white shadow-lg">
+          <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#F07832]/40 bg-[#1E1E1E]/95 px-5 py-3.5 text-white shadow-[0_14px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl">
             <div className="flex items-center gap-3">
-              <ShoppingBag className="h-5 w-5 text-[#F49B45]" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F07832]/15 text-[#F07832]">
+                <ShoppingBag className="h-5 w-5" />
+              </div>
               <div className="text-sm">
-                <p className="font-semibold">
+                <p className="font-semibold text-white">
                   {cartItemCount} item{cartItemCount === 1 ? "" : "s"} · ₹
                   {cart.total}
                 </p>
-                <p className="text-xs text-white/80">
+                <p className="text-xs text-[#E8D8BD]">
                   From {cart.restaurant_name}
                 </p>
               </div>
             </div>
             <Link
               href="/cart"
-              className="rounded-xl bg-[#087F5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#066649]"
+              className="rounded-xl bg-[#F07832] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#D96522]"
             >
               Proceed to Cart
             </Link>
