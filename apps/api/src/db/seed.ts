@@ -1,6 +1,8 @@
 import "dotenv/config";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import pg from "pg";
 
 interface RestaurantRecord {
@@ -44,13 +46,18 @@ function makeValues(rows: readonly (readonly unknown[])[]): {
   return { placeholders, values };
 }
 
+function resolveDatasetPath(filename: string): string {
+  const candidates = [
+    fileURLToPath(new URL(`../../../../data/challenge/twiggy_genie_v1/${filename}`, import.meta.url)),
+    resolve(process.cwd(), "data/challenge/twiggy_genie_v1", filename),
+    resolve(process.cwd(), "../../data/challenge/twiggy_genie_v1", filename),
+  ];
+  const found = candidates.find((candidate) => existsSync(candidate));
+  return found ?? candidates[0];
+}
+
 async function readDataset<T>(filename: string): Promise<T[]> {
-  const path = resolve(
-    process.cwd(),
-    "../../data/challenge/twiggy_genie_v1",
-    filename,
-  );
-  return JSON.parse(await readFile(path, "utf8")) as T[];
+  return JSON.parse(await readFile(resolveDatasetPath(filename), "utf8")) as T[];
 }
 
 async function seedDatabase(): Promise<void> {

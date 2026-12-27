@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,
+  password_hash TEXT,
   display_name TEXT NOT NULL,
   city TEXT,
   dietary_preferences TEXT[] NOT NULL DEFAULT '{}',
@@ -82,12 +82,25 @@ CREATE TABLE IF NOT EXISTS orders (
   preview_id UUID NOT NULL UNIQUE REFERENCES order_previews(id) ON DELETE RESTRICT,
   idempotency_key TEXT NOT NULL,
   status TEXT NOT NULL CHECK (
-    status IN ('placed', 'accepted', 'preparing', 'out_for_delivery', 'delivered', 'cancelled')
+    status IN (
+      'placed', 'confirmed', 'preparing', 'ready',
+      'out_for_delivery', 'delivered', 'cancelled'
+    )
   ),
   total NUMERIC(10, 2) NOT NULL CHECK (total BETWEEN 0 AND 2000),
   estimated_delivery_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (user_id, idempotency_key)
+);
+
+ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_status_check;
+UPDATE orders SET status = 'confirmed' WHERE status = 'accepted';
+ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK (
+  status IN (
+    'placed', 'confirmed', 'preparing', 'ready',
+    'out_for_delivery', 'delivered', 'cancelled'
+  )
 );
 
 CREATE INDEX IF NOT EXISTS orders_user_created_idx ON orders (user_id, created_at DESC);
@@ -100,6 +113,21 @@ CREATE TABLE IF NOT EXISTS order_items (
   quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 50),
   PRIMARY KEY (order_id, dish_id)
 );
+
+CREATE TABLE IF NOT EXISTS order_status_events (
+  id BIGSERIAL PRIMARY KEY,
+  order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  status TEXT NOT NULL CHECK (
+    status IN (
+      'placed', 'confirmed', 'preparing', 'ready',
+      'out_for_delivery', 'delivered', 'cancelled'
+    )
+  ),
+  occurred_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS order_status_events_order_idx
+  ON order_status_events (order_id, id);
 
 CREATE TABLE IF NOT EXISTS conversations (
   id UUID PRIMARY KEY,

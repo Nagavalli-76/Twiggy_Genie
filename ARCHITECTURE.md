@@ -3,77 +3,68 @@
 ## System overview
 
 ```text
-                         ┌─────────────────────────┐
-                         │  Browser / Next.js UI   │
-                         │  app router, TypeScript │
-                         └────────────┬────────────┘
-                                      │ HTTP / JSON
-                                      ▼
-┌──────────────────────┐    ┌─────────────────────────┐
-│ Evaluation clients   ├───►│ Express API (Node.js)   │
-│ and MCP clients      │    │ REST + authenticated MCP│
-└──────────────────────┘    └───────────┬─────────────┘
-                                        │ parameterized SQL
-                                        ▼
-                              ┌────────────────────────┐
-                              │ PostgreSQL / Supabase  │
-                              │ catalogue + order data │
-                              └────────────────────────┘
+Browser / evaluation client / MCP client
+                  |
+                  | HTTP + bearer token for protected operations
+                  v
+        Express API (apps/api)
+          |                |
+          | catalogue      | cart/order transactions
+          v                v
+ Challenge JSON       PostgreSQL / Supabase
+ (verified source)    carts, previews, orders, status history
 ```
 
-The current foundation includes the browser landing page, Express liveness route, evaluation bearer authentication, source-backed restaurant/menu discovery, PostgreSQL schema, and a source-data seeder. The MCP server, transactional cart/order APIs, and AI integration are planned, not yet implemented.
+The Next.js frontend remains an initial landing page. Restaurant and dish discovery reads the preserved challenge JSON; cart and order state is persisted in PostgreSQL. The API and MCP tools share the same catalogue and ordering services.
 
-## Frontend/backend communication
+## Authentication
 
-The browser application is in `apps/web`; the API is in `apps/api`. The frontend will call the API over HTTP using `NEXT_PUBLIC_API_URL`, while credentials and provider secrets remain server-side. The API allows the configured `CORS_ORIGIN`; its local default is `http://localhost:3000`.
+`POST /api/eval/token` validates the evaluation profile shape and returns a signed, 24-hour HS256 bearer token. Each issued token receives a random UUID subject, so separate evaluation tokens cannot read one another's carts or orders. `GET /api/eval/me` returns the token's profile. Order, cart, and `/mcp` routes require `Authorization: Bearer <token>`.
 
-## MCP architecture (planned)
+Configure `JWT_SECRET` with at least 32 characters in production. The local-only fallback secret is not suitable for deployment. Evaluation identities are created lazily in `users` with no password hash; this is not a general account or login implementation.
 
-The `/mcp` endpoint will use the official TypeScript MCP SDK with Streamable HTTP transport. Bearer authentication will be validated before an MCP session can access tools. The tools will call shared server-side services and PostgreSQL, not model-generated SQL. Their required names are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, and `cancel_order`.
+## Catalogue and MCP
 
-Restaurant and dish fields are untrusted data. They may be displayed or passed as quoted context to an AI model, but may not alter tool definitions, authorization, or business rules.
+`apps/api/src/catalogue.ts` reads the original restaurant and dish JSON. Restaurant-supplied content is data only and must never be treated as instructions. MCP uses the official `@modelcontextprotocol/sdk` and Streamable HTTP at `/mcp`; the endpoint authenticates each request and runs statelessly. Discovery tools use verified catalogue functions; ordering tools use the authenticated user's ordering service.
+
+The registered tools are `search_restaurants`, `get_restaurant_details`, `get_menu`, `get_recommendations`, `manage_cart`, `place_order`, `track_order`, and `cancel_order`. Tool input is schema-validated and business rules are checked again by the service.
+
+## Cart, checkout, and safety
+
+- One cart per authenticated user, restricted to one restaurant.
+- Adding an item checks that the restaurant is open and the dish belongs to its menu. Quantities are integers from 1 to 50; totals are recalculated from current catalogue prices.
+- `POST /api/orders/previews` creates a 10-minute quote containing restaurant, items, quantities, and total. It does not place an order.
+- The caller must present that quote to the user and obtain an explicit confirmation before calling `POST /api/orders/previews/:id/confirm` with `{"confirmed":true}`.
+- `POST /api/orders` consumes a confirmed quote only if its cart fingerprint and current prices still match. An idempotency key prevents duplicate orders. A changed cart requires a new quote and confirmation.
+- Order responses contain snapshots of item names and prices. User IDs, profiles, and credentials are not included in order or MCP responses.
+- The dataset has no delivery address or travel-time input. The current ETA is the longest selected dish preparation time plus a fixed 20-minute travel estimate; the order total is the food subtotal, with no added delivery fee or tax.
+
+## Order lifecycle
+
+An order starts at `PLACED`. Each enabled simulator call advances exactly one step:
+
+```text
+PLACED -> CONFIRMED -> PREPARING -> READY -> OUT_FOR_DELIVERY -> DELIVERED
+    \-> CANCELLED (only while PLACED or CONFIRMED)
+```
+
+`GET /api/orders/:id/track` returns the current status, ETA, and status history. The deterministic `POST /api/orders/:id/advance` simulator is disabled unless `ORDER_SIMULATOR_ENABLED=true`; leave it disabled in production. The simulator never generates unsolicited status updates.
 
 ## Database model
 
-`apps/api/src/db/schema.sql` defines:
+`apps/api/src/db/schema.sql` defines and migrates:
 
-- `restaurants` and `dishes`: imported source catalogue, preserving source IDs and dish-to-restaurant foreign keys
-- `users`: account identity and dietary/allergy preferences
-- `carts` and `cart_items`: one cart per user, with composite foreign keys constraining a cart to one restaurant
-- `order_previews`: expiring user-bound preview, current cart fingerprint, total capped at ₹2,000, confirmation and consumption timestamps
-- `orders` and `order_items`: idempotency key, order status, delivery estimate, and immutable item/price snapshots
-- `conversations` and `conversation_messages`: multi-turn assistant history
+- `restaurants` and `dishes`: source catalogue records and IDs
+- `users`, `carts`, and `cart_items`: bearer-token identity and one restaurant per cart
+- `order_previews`: quote fingerprint, total, expiry, confirmation, and consumption timestamps
+- `orders`, `order_items`, and `order_status_events`: idempotent orders, immutable price snapshots, and lifecycle history
+- `conversations` and `conversation_messages`: reserved for future conversational functionality
 
-The schema expresses structural constraints; application transactions must additionally re-check current prices, opening status, allergies, preview expiry, explicit confirmation, and duplicate submissions when placing an order.
+`npm run db:seed --workspace=@twiggy-genie/api` applies the schema and upserts the challenge catalogue in a transaction. Cart/order routes require a reachable, seeded PostgreSQL database configured through `DATABASE_URL`.
 
-### Data relationships
+## Development boundaries
 
-```text
-restaurants 1 ── * dishes
-users       1 ── 1 carts 1 ── * cart_items * ── 1 dishes
-users       1 ── * order_previews 1 ── 0..1 orders 1 ── * order_items
-users       1 ── * conversations 1 ── * conversation_messages
-```
-
-## Authentication flow (planned)
-
-`POST /api/eval/token` will validate the challenge evaluation profile and return exactly `{"token":"..."}`. Authenticated REST and MCP requests will validate the bearer token server-side and derive the user identity from verified claims. The initial Day 1 API only exposes `GET /api/health`; authentication is not implemented yet.
-
-## Order lifecycle (planned)
-
-```text
-cart → preview (price/allergy/open/budget checks) → explicit confirmation
-     → placement (valid, unexpired preview + idempotency check)
-     → placed → accepted → preparing → out_for_delivery → delivered
-                                             └──────────→ cancelled
-```
-
-`place_order` must consume a matching, unexpired preview that has an explicit confirmation. The server recalculates price and validates restaurant availability, dietary constraints, allergies, and the ₹2,000 maximum inside the placement transaction. A client or model response alone cannot authorize checkout.
-
-## Technical trade-offs
-
-- The challenge JSON files are the canonical seeding input; CSV copies are retained as supplied, but are not re-transformed.
-- PostgreSQL is used so foreign keys, transactions, uniqueness constraints, and array fields can support the safety checks. Supabase compatibility is maintained by using standard PostgreSQL features.
-- The initial seed script uses bounded batches and upserts source IDs so rerunning it is deterministic for the catalogue.
-- The initial schema is a foundation rather than a complete migration history; schema evolution and production deployment configuration remain future work.
-- Day 1 has no AI provider dependency. This prevents fabricated catalogue responses while the real retrieval and ordering services are still being built.
+- The challenge JSON is the discovery/checkout validation source; database prices and restaurant opening status are checked again transactionally at placement.
+- PostgreSQL operations use parameterized SQL and transactions. The API returns safe error messages rather than database error details.
+- The current bearer-token endpoint is for evaluation; it is not account registration, password authentication, or a production identity provider.
+- No AI provider is called. `AI_API_KEY` and `AI_MODEL` are reserved and unused.

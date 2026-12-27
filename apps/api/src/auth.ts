@@ -1,7 +1,5 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
-
-const EVAL_USER_ID = "8d0a3f1c-7b6e-4e59-9d7c-2f4f62c6a111";
 
 interface EvalProfile {
   diet?: string;
@@ -12,7 +10,14 @@ interface EvalProfile {
 }
 
 function getJwtSecret(): string {
-  return process.env.JWT_SECRET ?? "twiggy-genie-local-development-secret";
+  const secret = process.env.JWT_SECRET;
+  if (!secret && process.env.NODE_ENV === "production") {
+    throw new Error("JWT_SECRET must be configured in production");
+  }
+  if (secret && secret.length < 32) {
+    throw new Error("JWT_SECRET must contain at least 32 characters");
+  }
+  return secret ?? "twiggy-genie-local-development-secret";
 }
 
 function base64Url(value: string | Buffer): string {
@@ -32,7 +37,7 @@ function createEvalToken(profile: EvalProfile): string {
   const header = base64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const payload = base64Url(
     JSON.stringify({
-      sub: EVAL_USER_ID,
+      sub: randomUUID(),
       profile,
       iat: now,
       exp: now + 24 * 60 * 60,

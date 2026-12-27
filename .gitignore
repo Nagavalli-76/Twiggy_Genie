@@ -8,5 +8,6 @@ coverage/
 .env.*
 !.env.example
 *.log
+*.tsbuildinfo
 Twiggy_geine_dataset.zip
 

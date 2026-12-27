@@ -77,6 +77,13 @@ test("evaluation token and catalogue endpoints work together", async () => {
   const baseUrl = `http://127.0.0.1:${port}`;
 
   try {
+    const healthResponse = await fetch(`${baseUrl}/api/health`);
+    assert.equal(healthResponse.status, 200);
+    assert.deepEqual(await healthResponse.json(), {
+      status: "ok",
+      service: "twiggy-genie-api",
+    });
+
     const tokenResponse = await fetch(`${baseUrl}/api/eval/token`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -109,6 +116,10 @@ test("evaluation token and catalogue endpoints work together", async () => {
     };
     assert.ok(search.total > 0);
     assert.ok(search.items.every(({ id }) => id.startsWith("R")));
+
+    const detailResponse = await fetch(`${baseUrl}/api/restaurants/R001`);
+    assert.equal(detailResponse.status, 200);
+    assert.equal((await detailResponse.json() as Restaurant).id, "R001");
 
     const menuResponse = await fetch(
       `${baseUrl}/api/restaurants/R001/menu?diet=veg&allergens=peanut`,

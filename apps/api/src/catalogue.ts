@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 interface RestaurantRecord {
   id: string;
@@ -31,13 +33,18 @@ interface DishRecord {
 let restaurantsPromise: Promise<RestaurantRecord[]> | undefined;
 let dishesPromise: Promise<DishRecord[]> | undefined;
 
+function resolveDatasetPath(filename: string): string {
+  const candidates = [
+    fileURLToPath(new URL(`../../../data/challenge/twiggy_genie_v1/${filename}`, import.meta.url)),
+    resolve(process.cwd(), "data/challenge/twiggy_genie_v1", filename),
+    resolve(process.cwd(), "../../data/challenge/twiggy_genie_v1", filename),
+  ];
+  const found = candidates.find((candidate) => existsSync(candidate));
+  return found ?? candidates[0];
+}
+
 async function readJson<T>(filename: string): Promise<T[]> {
-  const path = resolve(
-    process.cwd(),
-    "../../data/challenge/twiggy_genie_v1",
-    filename,
-  );
-  return JSON.parse(await readFile(path, "utf8")) as T[];
+  return JSON.parse(await readFile(resolveDatasetPath(filename), "utf8")) as T[];
 }
 
 function getRestaurants(): Promise<RestaurantRecord[]> {
@@ -101,12 +108,47 @@ async function getRestaurantMenu(
   return (await getDishes()).filter((dish) =>
     dish.restaurant_id === restaurantId &&
     (!diet ||
-      (diet === "jain" ? dish.jain_friendly : diet === "veg" ? dish.veg_type === "veg" : true)) &&
+      (diet === "jain"
+        ? dish.jain_friendly
+        : diet === "veg"
+          ? dish.veg_type === "veg"
+          : diet === "nonveg"
+            ? dish.veg_type === "nonveg"
+            : true)) &&
     (!allergens.length ||
       !dish.allergens.some((allergen) => allergens.includes(allergen.toLowerCase()))) &&
     (!Number.isFinite(maxPrice) || dish.price <= maxPrice),
   );
 }
 
-export { getRestaurant, getRestaurantMenu, searchRestaurants };
+async function getRecommendations(query: Record<string, unknown>): Promise<Array<{
+  restaurant: RestaurantRecord;
+  dish: DishRecord;
+}>> {
+  const restaurants = await searchRestaurants({
+    city: query.city,
+    open: "true",
+    limit: "120",
+  });
+  const ranked = await Promise.all(
+    restaurants.items.map(async (restaurant) => ({
+      restaurant,
+      dishes: await getRestaurantMenu(restaurant.id, {
+        diet: query.diet,
+        allergens: query.allergens,
+        max_price: query.max_price,
+      }),
+    })),
+  );
+  return ranked
+    .flatMap(({ restaurant, dishes }) => dishes.map((dish) => ({ restaurant, dish })))
+    .sort((left, right) =>
+      right.dish.rating - left.dish.rating ||
+      right.restaurant.rating - left.restaurant.rating ||
+      left.dish.id.localeCompare(right.dish.id),
+    )
+    .slice(0, 10);
+}
+
+export { getRecommendations, getRestaurant, getRestaurantMenu, searchRestaurants };
 export type { DishRecord, RestaurantRecord };
