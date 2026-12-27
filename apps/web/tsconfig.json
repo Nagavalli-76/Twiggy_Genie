@@ -23,6 +23,9 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "@twiggy-genie/api/*": [
+        "../api/src/*.ts"
       ]
     }
   },
